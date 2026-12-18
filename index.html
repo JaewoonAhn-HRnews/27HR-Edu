@@ -88,6 +88,7 @@ h3{font-size:19px;margin:0 0 8px}
 .srcs li{margin:3px 0}
 </style>
 <section id="v-summary" hidden>
+  <div class="plan">이번 교육 신청은 <b>2027년 교육계획 수립을 위한 수요 조사</b>입니다. 실제 교육을 수강할 때는 <b>별도로 수강신청을 하고, 수료 후 복명서를 작성</b>해야 합니다.</div>
   <div class="notice" id="deadlineBox">신청 마감일과 안내사항은 담당자 공지를 확인해 주세요.</div>
   <h2 id="sumTitle">6개 기관, 과정을 불러오는 중…</h2>
   <p class="lead">이러닝·비대면(ZOOM·화상·Live) 과정은 빼고 집합교육만 담았습니다. 교육비는 기관 회원가 기준(만원)이며, 일정은 기관 사정에 따라 바뀔 수 있습니다.</p>
@@ -183,6 +184,7 @@ h3{font-size:19px;margin:0 0 8px}
 
 <!-- ===== 내 신청서 ===== -->
 <style>
+.plan{background:light-dark(#fff4f5,#2a1218);border:1.5px solid var(--acc);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:15px;line-height:1.6}
 .cust{border:1.5px dashed var(--blue);border-radius:14px;padding:12px 16px;margin:16px 0 4px}
 .cust summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;font-size:16px;color:var(--blue)}
 .cform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;align-items:end}
@@ -212,6 +214,7 @@ h3{font-size:19px;margin:0 0 8px}
 </style>
 <section id="v-mine" hidden>
   <h2>내 신청서</h2>
+  <div class="plan">이번 교육 신청은 <b>2027년 교육계획 수립을 위한 수요 조사</b>입니다. 실제 교육을 수강할 때는 <b>별도로 수강신청을 하고, 수료 후 복명서를 작성</b>해야 합니다.</div>
   <p class="lead">신청자 정보를 적고, 담은 과정의 우선순위·희망 월을 확인한 뒤 제출하세요. 제출 후에도 마감 전까지 수정·재제출할 수 있습니다.</p>
   <div class="form">
     <label>이름 (필수)<input id="pName" autocomplete="name" required></label>
@@ -302,7 +305,8 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
   <div class="who" id="ovWho"></div>
   <div id="ovTbl"></div>
   <div class="tot" id="ovTot" style="margin:0 0 14px"></div>
-  <label class="chk"><input type="checkbox" id="ovOk"> 위 과정과 수강 희망 월을 확인했으며, 이대로 신청을 확정합니다.</label>
+  <div class="plan" style="margin:0 0 12px">이번 교육 신청은 <b>2027년 교육계획 수립을 위한 수요 조사</b>입니다. 실제 교육을 수강할 때는 <b>별도로 수강신청을 하고, 수료 후 복명서를 작성</b>해야 합니다.</div>
+  <label class="chk"><input type="checkbox" id="ovOk"> 위 과정과 수강 희망 월을 확인했으며, 계획 수립용 신청임을 이해하고 이대로 확정합니다.</label>
   <div class="subbar" style="margin:0"><button class="btn red" id="ovGo" disabled>신청 확정</button><button class="btn ghost" id="ovBack">돌아가서 수정</button></div>
  </div>
 </div>
@@ -484,7 +488,7 @@ $('ovGo').addEventListener('click',()=>{
  const f=document.createElement('form');f.method='POST';f.action=FORM.post;f.target='gfSink';f.hidden=true;
  const v=fields();for(const k in FORM.map){if(!(k in v))continue;const i=document.createElement('input');i.type='hidden';i.name=FORM.map[k];i.value=v[k]||'';f.appendChild(i)}
  document.body.appendChild(f);f.submit();f.remove();
- st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정, 예상 교육비 ${costSum(cart).c}만원). 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다.`;
+ st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정, 예상 교육비 ${costSum(cart).c}만원). 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다. ※ 계획 수립용 신청이며, 실제 수강 시 별도 수강신청과 복명서 작성이 필요합니다.`;
  try{localStorage.setItem('edu27sent',new Date().toISOString())}catch(e){}
  const q=new URLSearchParams();for(const k in FORM.map)if(k in v)q.set(FORM.map[k],v[k]||'');const url=FORM.view+'?usp=pp_url&'+q.toString();
  const al=$('altLink');al.hidden=false;al.innerHTML='';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='접수가 안 된 것 같으면: 설문 창에서 제출하기 ↗';al.appendChild(a);
