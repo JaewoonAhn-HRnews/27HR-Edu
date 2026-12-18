@@ -176,13 +176,22 @@ h3{font-size:19px;margin:0 0 8px}
     </div>
     <div class="frow mchips" id="mChips" aria-label="개설 월"></div>
   </div>
-  <div class="resinfo"><span id="resCnt"></span><span>집합교육만 · 교육비 회원가(만원) · 일정 변동 가능</span></div>
+  <div class="resinfo"><span><span id="resCnt"></span> · 찾는 과정이 없으면 <a href="#mine" id="goCust">직접 입력</a></span><span>집합교육만 · 교육비 회원가(만원) · 일정 변동 가능</span></div>
   <div id="list"><div class="loading">과정 목록을 불러오는 중…</div></div>
   <button class="btn ghost more" id="moreBtn" hidden>더 보기</button>
 </section>
 
 <!-- ===== 내 신청서 ===== -->
 <style>
+.cust{border:1.5px dashed var(--blue);border-radius:14px;padding:12px 16px;margin:16px 0 4px}
+.cust summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;font-size:16px;color:var(--blue)}
+.cform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;align-items:end}
+.cform .w2{grid-column:span 2}
+@media(max-width:700px){.cform{grid-template-columns:repeat(2,minmax(0,1fr))}.cform .w2{grid-column:1/-1}}
+.cform label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.cform input,.cform select{min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.fee{font-weight:800;color:var(--ink)}
+.ccb{font-size:12px;font-weight:800;color:#fff;background:var(--acc);border-radius:6px;padding:2px 7px;margin-right:6px}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 22px}
 @media(max-width:700px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
@@ -212,6 +221,19 @@ h3{font-size:19px;margin:0 0 8px}
   </div>
   <div class="tot" id="tot"></div>
   <div id="cartList"></div>
+  <details class="cust" id="custBox">
+    <summary>원하는 교육이 목록에 없나요? <b>직접 입력하기</b></summary>
+    <div class="cform">
+      <label>교육기관<input id="cInst" list="instList" placeholder="예: 한국항공우주산업진흥협회"></label>
+      <label class="w2">교육과정명<input id="cName" placeholder="예: 항공기 인증(KAS) 실무"></label>
+      <label>수강 희망 월<select id="cMonth"><option value="미정">미정</option></select></label>
+      <label>교육일수<input id="cDays" type="number" min="0" step="0.5" inputmode="decimal" placeholder="예: 2"></label>
+      <label>예상 교육비(만원)<input id="cFee" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 50"></label>
+      <label>신청 사유<select id="cWhy"></select></label>
+      <button class="btn" id="cAdd" type="button">신청서에 추가</button>
+    </div>
+    <datalist id="instList"></datalist>
+  </details>
   <div class="subbar">
     <button class="btn red" id="submitBtn">선택 완료 · 확인하기</button>
     <button class="btn ghost" id="copyBtn">내용 복사</button>
@@ -235,6 +257,13 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <section id="v-admin" hidden>
+  <div id="admLock" style="max-width:420px;margin:30px auto;text-align:center">
+    <h2>담당자 전용</h2>
+    <p class="lead">신청 집계는 비밀번호를 입력해야 볼 수 있습니다.</p>
+    <form id="pwForm" style="display:flex;gap:8px"><input id="admPw" type="password" inputmode="numeric" autocomplete="off" aria-label="비밀번호" placeholder="비밀번호" style="flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px"><button class="btn" type="submit">확인</button></form>
+    <p class="status err" id="pwErr" hidden>비밀번호가 맞지 않습니다.</p>
+  </div>
+  <div id="admBody" hidden>
   <h2 id="admTitle">신청 집계 (담당자용)</h2>
   <p class="lead">구글 설문 응답 시트에서 전체 표(머리글 포함)를 복사해 아래에 붙여 넣으면 과정별·월별·인원별로 집계합니다. 같은 이름이 여러 번 제출했으면 마지막 제출만 셉니다.</p>
   <textarea id="paste" rows="7" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:15px" placeholder="구글 시트에서 Ctrl+A → Ctrl+C 후 여기에 Ctrl+V"></textarea>
@@ -244,6 +273,7 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
     <div><h3>과정별 신청 인원</h3><div class="scroll"><table class="t stack" id="byCourse"></table></div></div>
     <div><h3>월별 교육 인원</h3><div class="months" id="byMonth"></div>
       <h3>제출자</h3><table class="t stack" id="byPerson"></table></div>
+  </div>
   </div>
 </section>
 </main>
@@ -286,6 +316,7 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
    (이름=NAME, 사번=EMP, 소속팀=TEAM, 직급=RANK, 신청내용=DATA 로 채워서 만든 링크) */
 const FORM_URL='';
 const NOTICE='';
+const ADMIN_PW='0000';   // 집계(담당자) 화면 비밀번호
 /* ====================== */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -298,6 +329,8 @@ const PROV={
  KMR:{nm:'한국경영인증원',d:'ISO 인증·내부심사원, 자동차·품질·안전 특화. 대면 회차만 수록.',tel:'02-6309-9020'}
 };
 const ORDER=['KPI','KEF','KPC','KSA','KMA','KMR'];
+const getO=x=>byId[x.id]||x.cu||null;
+const pnm=o=>o?.inst||PROV[o?.p]?.nm||o?.p||'-';
 const SRC=['한국인사관리협회 2027 사업안내서(홈페이지용)','경총 2027 교육연수 연간일정','한국생산성본부 2027 교육연간일정표(공지 793, 2026-12-02)','한국표준협회 2027 연간교육일정표','한국능률협회 2027 교육일정표','한국경영인증원 2027 연간교육일정 R3'];
 const WHY=['현 직무 역량 강화','자격·인증 취득','AI·디지털 역량','리더십·관리역량','향후 직무 준비','기타'];
 let C=[],byId={},cats={},F={q:'',p:'',c:'',mode:'',days:'',tags:new Set(),m:0},shown=40,open=new Set(),picking=null;
@@ -377,7 +410,7 @@ let cur=[];
 function renderList(){
  syncChips();cur=filtered();
  $('resCnt').textContent=`${cur.length.toLocaleString()}개 과정`;
- $('list').innerHTML=cur.length?cur.slice(0,shown).map(card).join(''):'<div class="empty">조건에 맞는 과정이 없습니다. 필터를 줄여 보세요.</div>';
+ $('list').innerHTML=cur.length?cur.slice(0,shown).map(card).join(''):'<div class="empty">조건에 맞는 과정이 없습니다. 필터를 줄이거나, <a href="#mine" class="goCust">원하는 과정을 직접 입력</a>하세요.</div>';
  $('moreBtn').hidden=cur.length<=shown;$('moreBtn').textContent=`더 보기 (${Math.min(40,cur.length-shown)}개 / 남은 ${cur.length-shown}개)`;
 }
 $('list').addEventListener('click',e=>{
@@ -392,21 +425,34 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',cur.map(o=>({기관
 
 /* ---------- cart ---------- */
 ['pName','pEmp','pTeam','pRank'].forEach((i,k)=>{const key=['name','emp','team','rank'][k];$(i).value=prof[key]||'';$(i).addEventListener('input',()=>{prof[key]=$(i).value.trim();save()})});
+function costSum(items){let c=0,u=0;items.forEach(x=>{const o=getO(x);if(o?.f==null)u++;else c+=o.f});return {c:Math.round(c*10)/10,u}}
 function renderCart(){
- const items=cart.map(x=>({...x,o:byId[x.id]})).filter(x=>x.o);
- const days=items.reduce((s,x)=>s+(x.o.d||0),0),cost=items.reduce((s,x)=>s+(x.o.f||0),0);
- $('tot').innerHTML=`<div><b>${items.length}</b><span>담은 과정</span></div><div><b>${days}</b><span>집합교육 일수</span></div><div><b>${Math.round(cost*10)/10}</b><span>예상 교육비(만원, 회원가)</span></div>`;
- $('cartList').innerHTML=items.length?items.map((x,i)=>{const o=x.o,ms=months(o);const opts=(isOnline(o)||!ms.length)?['미정',...Array.from({length:12},(_,k)=>k+1)]:ms;
-  return `<div class="item"><div class="rk">${i+1}</div><div><span class="pv-b">${esc(PROV[o.p].nm)}</span><strong>${esc(o.n)}</strong><div class="meta">${o.d?o.d+'일 · ':''}${fee(o)}${x.month!=='미정'&&o.m[x.month]?' · '+esc(o.m[x.month]):''}</div>
+ const items=cart.map(x=>({...x,o:getO(x)})).filter(x=>x.o);
+ const days=items.reduce((s,x)=>s+(x.o.d||0),0),cs=costSum(items);
+ $('tot').innerHTML=`<div><b>${items.length}</b><span>담은 과정</span></div><div><b>${days}</b><span>교육일수</span></div><div><b>${cs.c}</b><span>내 예상 교육비 합계(만원)${cs.u?` · 비용 미정 ${cs.u}건 제외`:''}</span></div>`;
+ $('cartList').innerHTML=items.length?items.map((x,i)=>{const o=x.o,ms=months(o);const opts=(o.cu||isOnline(o)||!ms.length)?['미정',...Array.from({length:12},(_,k)=>k+1)]:ms;
+  return `<div class="item"><div class="rk">${i+1}</div><div>${x.cu?'<span class="ccb">직접 입력</span>':''}<span class="pv-b">${esc(pnm(o))}</span><strong>${esc(o.n)}</strong><div class="meta">${o.d?o.d+'일 · ':''}교육비 <span class="fee">${fee(o)}</span>${x.month!=='미정'&&o.m[x.month]?' · '+esc(o.m[x.month]):''}</div>
   <select data-i="${i}" data-f="month" aria-label="희망 월">${opts.map(m=>`<option value="${m}" ${String(m)===String(x.month)?'selected':''}>${m==='미정'?'희망 월 미정':m+'월'}</option>`).join('')}${!opts.map(String).includes(String(x.month))?`<option selected value="${x.month}">${x.month}월</option>`:''}</select><select data-i="${i}" data-f="why" aria-label="신청 사유">${WHY.map(w=>`<option ${w===x.why?'selected':''}>${w}</option>`).join('')}</select><input data-i="${i}" data-f="memo" placeholder="한 줄 메모(선택)" value="${esc(x.memo)}" aria-label="메모"></div>
   <div class="ctl"><button data-mv="-1" data-i="${i}" aria-label="위로">↑</button><button data-mv="1" data-i="${i}" aria-label="아래로">↓</button><button data-rm="${i}" aria-label="삭제">✕</button></div></div>`}).join('')
-  :'<div class="empty">아직 담은 과정이 없습니다. <a href="#find">과정 찾기</a>에서 골라 주세요.</div>';
+  :'<div class="empty">아직 담은 과정이 없습니다. <a href="#find">과정 찾기</a>에서 고르거나, 아래에서 직접 입력하세요.</div>';
 }
+{const cm=$('cMonth');for(let i=1;i<=12;i++)cm.insertAdjacentHTML('beforeend',`<option value="${i}">${i}월</option>`);
+ $('cWhy').innerHTML=WHY.map(w=>`<option>${w}</option>`).join('');
+ $('instList').innerHTML=ORDER.map(k=>`<option value="${PROV[k].nm}">`).join('');}
+$('cAdd').addEventListener('click',()=>{
+ const inst=$('cInst').value.trim(),n=$('cName').value.trim();
+ if(!inst){toast('교육기관을 입력해 주세요');$('cInst').focus();return}
+ if(!n){toast('교육과정명을 입력해 주세요');$('cName').focus();return}
+ const d=parseFloat($('cDays').value),f=parseFloat($('cFee').value),mv=$('cMonth').value;
+ cart.push({id:'ETC-'+Date.now(),month:mv==='미정'?'미정':+mv,why:$('cWhy').value,memo:'',cu:{p:'ETC',inst,n,c:'직접 입력',s:'',m:{},d:isNaN(d)?null:d,f:isNaN(f)?null:f,mode:'오프라인',t:[]}});
+ ['cInst','cName','cDays','cFee'].forEach(i=>$(i).value='');$('cMonth').value='미정';save();renderCart();toast('직접 입력한 과정을 추가했습니다');
+});
+document.addEventListener('click',e=>{if(e.target.closest('#goCust,.goCust'))setTimeout(()=>{$('custBox').open=true;$('custBox').scrollIntoView({block:'center'});$('cInst').focus()},60)});
 $('cartList').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;const x=cart[+t.dataset.i];x[t.dataset.f]=t.dataset.f==='month'&&t.value!=='미정'?+t.value:t.value;save();if(t.dataset.f==='month')renderCart()});
 $('cartList').addEventListener('input',e=>{const t=e.target;if(t.dataset.f==='memo'){cart[+t.dataset.i].memo=t.value;save()}});
 $('cartList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.rm!=null){cart.splice(+b.dataset.rm,1)}else if(b.dataset.mv){const i=+b.dataset.i,j=i+ +b.dataset.mv;if(j<0||j>=cart.length)return;[cart[i],cart[j]]=[cart[j],cart[i]]}else return;save();renderCart()});
-const rowsOf=(p,items,when)=>items.map((x,i)=>{const o=byId[x.id]||x;return [p.name,p.emp,p.team,p.rank,i+1,PROV[o.p]?.nm||o.p,o.c||'',o.n,x.month==='미정'?'미정':x.month+'월',(x.month!=='미정'&&o.m?.[x.month])||'',o.d??'',o.f??'',x.why,x.memo||'',when||'']});
+const rowsOf=(p,items,when)=>items.map((x,i)=>{const o=getO(x)||x;return [p.name,p.emp,p.team,p.rank,i+1,pnm(o),o.c||'',o.n,x.month==='미정'?'미정':x.month+'월',(x.month!=='미정'&&o.m?.[x.month])||'',o.d??'',o.f??'',x.why,x.memo||'',when||'']});
 const HEAD=['이름','사번','소속팀','직급','우선순위','기관','분야','과정명','희망월','해당월 일정','일수','교육비(만원)','신청사유','메모','제출일시'];
 const csv=rows=>'\ufeff'+[HEAD,...rows].map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
 const txt=rows=>[HEAD,...rows].map(r=>r.join('\t')).join('\n');
@@ -415,17 +461,18 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사�
 $('copyBtn').addEventListener('click',()=>copy(txt(rowsOf(prof,cart))));
 $('csvBtn').addEventListener('click',()=>saveFile(`2027_교육신청_${prof.name||'이름'}.csv`,csv(rowsOf(prof,cart))));
 const FORM=(()=>{try{if(!FORM_URL)return null;const u=new URL(FORM_URL);const map={};for(const [k,v] of u.searchParams)if(k.startsWith('entry.'))map[v.trim().toUpperCase()]=k;return {post:u.origin+u.pathname.replace(/\/viewform.*$/,'/formResponse'),view:u.origin+u.pathname,map}}catch(e){return null}})();
-const dataText=()=>cart.filter(x=>byId[x.id]).map((x,i)=>{const o=byId[x.id];return `${i+1}) [${PROV[o.p].nm}] ${o.n} | ${x.month==='미정'?'미정':x.month+'월'} | ${x.why}${x.memo?' | '+x.memo.replace(/[|\n#]/g,' '):''} #${x.id}`}).join('\n');
+const clean=v=>String(v??'').replace(/[|\n\r#]/g,' ').trim();
+const dataText=()=>cart.filter(x=>getO(x)).map((x,i)=>{const o=getO(x);const ex=[x.memo?'메모:'+clean(x.memo):'',x.cu?'비용:'+(o.f??'미정'):'',x.cu&&o.d!=null?'일수:'+o.d:''].filter(Boolean);return `${i+1}) [${clean(pnm(o))}] ${clean(o.n)} | ${x.month==='미정'?'미정':x.month+'월'} | ${x.why}${ex.length?' | '+ex.join(' | '):''} #${x.id}`}).join('\n');
 const fields=()=>({NAME:prof.name,EMP:prof.emp,TEAM:prof.team,RANK:prof.rank,DATA:dataText()});
 $('submitBtn').addEventListener('click',()=>{
  const st=$('subStatus');st.className='status';
  if(!prof.name){st.className='status err';st.textContent='이름을 입력해 주세요.';$('pName').focus();return}
- const items=cart.filter(x=>byId[x.id]);
+ const items=cart.filter(x=>getO(x));
  if(!items.length){st.className='status err';st.textContent='담은 과정이 없습니다.';return}
  $('ovWho').innerHTML=`<b>${esc(prof.name)}</b>${prof.emp?' · 사번 '+esc(prof.emp):''}${prof.team?' · '+esc(prof.team):''}${prof.rank?' · '+esc(prof.rank):''}`;
- $('ovTbl').innerHTML=items.map((x,i)=>{const o=byId[x.id];return `<div class="ri"><div class="k">${i+1}</div><div><span class="pv-b">${esc(PROV[o.p].nm)}</span><b>${esc(o.n)}</b><div class="meta">${o.d?o.d+'일 · ':''}${fee(o)} · ${esc(x.why)}${x.memo?' · '+esc(x.memo):''}</div>${x.month!=='미정'&&o.m[x.month]?'<div class="meta">해당 월 일정: '+esc(o.m[x.month])+'</div>':''}</div><div class="m">${x.month==='미정'?'미정':x.month+'월'}</div></div>`}).join('');
- const days=items.reduce((s,x)=>s+(byId[x.id].d||0),0),cost=items.reduce((s,x)=>s+(byId[x.id].f||0),0);
- $('ovTot').innerHTML=`<div><b>${items.length}</b><span>과정</span></div><div><b>${days}</b><span>교육일수</span></div><div><b>${Math.round(cost*10)/10}</b><span>예상 교육비(만원)</span></div>`;
+ $('ovTbl').innerHTML=items.map((x,i)=>{const o=getO(x);return `<div class="ri"><div class="k">${i+1}</div><div>${x.cu?'<span class="ccb">직접 입력</span>':''}<span class="pv-b">${esc(pnm(o))}</span><b>${esc(o.n)}</b><div class="meta">${o.d?o.d+'일 · ':''}교육비 <span class="fee">${fee(o)}</span> · ${esc(x.why)}${x.memo?' · '+esc(x.memo):''}</div>${x.month!=='미정'&&o.m[x.month]?'<div class="meta">해당 월 일정: '+esc(o.m[x.month])+'</div>':''}</div><div class="m">${x.month==='미정'?'미정':x.month+'월'}</div></div>`}).join('');
+ const days=items.reduce((s,x)=>s+(getO(x).d||0),0),cs=costSum(items);
+ $('ovTot').innerHTML=`<div><b>${items.length}</b><span>과정</span></div><div><b>${days}</b><span>교육일수</span></div><div><b>${cs.c}</b><span>내 예상 교육비 합계(만원)${cs.u?` · 비용 미정 ${cs.u}건 제외`:''}</span></div>`;
  $('ovOk').checked=false;$('ovGo').disabled=true;$('ov').hidden=false;$('ovOk').focus();
 });
 $('ovOk').addEventListener('change',()=>$('ovGo').disabled=!$('ovOk').checked);
@@ -437,7 +484,7 @@ $('ovGo').addEventListener('click',()=>{
  const f=document.createElement('form');f.method='POST';f.action=FORM.post;f.target='gfSink';f.hidden=true;
  const v=fields();for(const k in FORM.map){if(!(k in v))continue;const i=document.createElement('input');i.type='hidden';i.name=FORM.map[k];i.value=v[k]||'';f.appendChild(i)}
  document.body.appendChild(f);f.submit();f.remove();
- st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정). 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다.`;
+ st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정, 예상 교육비 ${costSum(cart).c}만원). 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다.`;
  try{localStorage.setItem('edu27sent',new Date().toISOString())}catch(e){}
  const q=new URLSearchParams();for(const k in FORM.map)if(k in v)q.set(FORM.map[k],v[k]||'');const url=FORM.view+'?usp=pp_url&'+q.toString();
  const al=$('altLink');al.hidden=false;al.innerHTML='';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='접수가 안 된 것 같으면: 설문 창에서 제출하기 ↗';al.appendChild(a);
@@ -455,8 +502,11 @@ function parsePaste(t){
  const ci={ts:col('타임스탬프')>=0?col('타임스탬프'):col('Timestamp'),name:col('이름'),emp:col('사번'),team:col('소속'),rank:col('직급'),data:col('신청')};
  if(ci.name<0||ci.data<0){toast('머리글에 ‘이름’과 ‘신청내용’ 열이 있어야 합니다');return[]}
  const by={};rows.slice(1).forEach(r=>{const name=(r[ci.name]||'').trim();if(!name)return;
-  const items=(r[ci.data]||'').split('\n').map(l=>{const m=l.match(/#([A-Z]+-\d+)\s*$/);if(!m)return null;const parts=l.replace(/#\S+\s*$/,'').replace(/^\d+\)\s*/,'').split('|').map(x=>x.trim());const o=byId[m[1]];const mm=parts[1]||'미정';const month=mm==='미정'?'미정':parseInt(mm);
-   return {id:m[1],p:o?.p||'',c:o?.c||'',n:o?.n||parts[0],month,sched:o&&month!=='미정'?(o.m[month]||''):'',d:o?.d??null,f:o?.f??null,why:parts[2]||'',memo:parts[3]||''}}).filter(Boolean);
+  const items=(r[ci.data]||'').split('\n').map(l=>{const m=l.match(/#([A-Z]+-\d+)\s*$/);if(!m)return null;const body=l.replace(/#\S+\s*$/,'').replace(/^\d+\)\s*/,'');const parts=body.split('|').map(x=>x.trim());
+   const im=parts[0].match(/^\[([^\]]*)\]\s*(.*)$/);const inst=im?im[1]:'',nm=im?im[2]:parts[0];const o=byId[m[1]];const mm=parts[1]||'미정';const month=mm==='미정'?'미정':parseInt(mm);
+   const kv={memo:''};parts.slice(3).forEach(p=>{const k=p.match(/^(메모|비용|일수):(.*)$/);if(!k){kv.memo=p;return}kv[{메모:'memo',비용:'f',일수:'d'}[k[1]]]=k[2].trim()});
+   const nf=v=>{const x=parseFloat(v);return isNaN(x)?null:x};
+   return {id:m[1],p:o?.p||'ETC',inst:o?'':inst,c:o?.c||'직접 입력',n:o?.n||nm,month,sched:o&&month!=='미정'?(o.m[month]||''):'',d:o?o.d??null:nf(kv.d),f:o?o.f??null:nf(kv.f),why:parts[2]||'',memo:kv.memo||'',cu:o?null:{inst,n:nm,p:'ETC',c:'직접 입력',m:{},d:nf(kv.d),f:nf(kv.f)}}}).filter(Boolean);
   by[name]={name,emp:r[ci.emp]||'',team:r[ci.team]||'',rank:r[ci.rank]||'',items,submittedAt:r[ci.ts]||''}});
  return Object.values(by);
 }
@@ -465,13 +515,16 @@ function renderAdmin(){
  const cost=all.reduce((s,x)=>s+(x.f||0),0),days=all.reduce((s,x)=>s+(x.d||0),0);
  $('admTitle').textContent=`신청 집계 — ${apps.length}명 제출`;
  $('admTot').innerHTML=`<div><b>${apps.length}</b><span>제출 인원</span></div><div><b>${all.length}</b><span>신청 과정(건)</span></div><div><b>${days}</b><span>총 교육일수(인·일)</span></div><div><b>${Math.round(cost).toLocaleString()}</b><span>예상 교육비(만원)</span></div>`;
- const g={};all.forEach(x=>{const k=x.p+'|'+x.n;(g[k]??={p:x.p,n:x.n,who:[],ms:[]}).who.push(x.who);g[k].ms.push(x.month)});
+ const g={};all.forEach(x=>{const nm=pnm(x);const k=nm+'|'+x.n;(g[k]??={nm,n:x.n,cu:x.p==='ETC',who:[],ms:[]}).who.push(x.who);g[k].ms.push(x.month)});
  const rows=Object.values(g).sort((a,b)=>b.who.length-a.who.length);
- $('byCourse').innerHTML=`<thead><tr><th>과정</th><th>인원</th><th>희망 월 · 신청자</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="pv-b">${esc(PROV[r.p]?.nm||r.p||'-')}</span>${esc(r.n)}</td><td class="n">${r.who.length}</td><td>${r.who.map((w,i)=>esc(w)+'('+esc(r.ms[i]==='미정'?'미정':r.ms[i]+'월')+')').join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">집계할 신청이 없습니다</td></tr>'}</tbody>`;
+ $('byCourse').innerHTML=`<thead><tr><th>과정</th><th>인원</th><th>희망 월 · 신청자</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.cu?'<span class="ccb">직접 입력</span>':''}<span class="pv-b">${esc(r.nm)}</span>${esc(r.n)}</td><td class="n">${r.who.length}</td><td>${r.who.map((w,i)=>esc(w)+'('+esc(r.ms[i]==='미정'?'미정':r.ms[i]+'월')+')').join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">집계할 신청이 없습니다</td></tr>'}</tbody>`;
  const mc=Array(14).fill(0);all.forEach(x=>x.month==='미정'||isNaN(x.month)?mc[13]++:mc[x.month]++);const mx=Math.max(1,...mc);
  $('byMonth').innerHTML=[...Array.from({length:12},(_,i)=>[i+1+'월',mc[i+1]]),['미정',mc[13]]].map(([l,n])=>`<div class="mrow"><span>${l}</span><span class="mbar"><i style="width:${n/mx*100}%;background:var(--acc)"></i></span><b style="text-align:right">${n}</b></div>`).join('');
- $('byPerson').innerHTML=`<thead><tr><th>이름</th><th>팀·직급</th><th>과정</th><th>제출</th></tr></thead><tbody>${apps.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.team)} ${esc(a.rank)}</td><td class="n">${a.items.length}</td><td>${esc(a.submittedAt)}</td></tr>`).join('')}</tbody>`;
+ $('byPerson').innerHTML=`<thead><tr><th>이름</th><th>팀·직급</th><th>과정</th><th>교육비(만원)</th><th>제출</th></tr></thead><tbody>${apps.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.team)} ${esc(a.rank)}</td><td class="n">${a.items.length}</td><td class="n">${Math.round(a.items.reduce((s,x)=>s+(x.f||0),0)*10)/10}</td><td>${esc(a.submittedAt)}</td></tr>`).join('')}</tbody>`;
 }
+let unlocked=false;try{unlocked=sessionStorage.getItem('edu27adm')==='1'}catch(e){}
+const lockView=()=>{$('admLock').hidden=unlocked;$('admBody').hidden=!unlocked};lockView();
+$('pwForm').addEventListener('submit',e=>{e.preventDefault();if($('admPw').value===ADMIN_PW){unlocked=true;try{sessionStorage.setItem('edu27adm','1')}catch(_){};$('pwErr').hidden=true;lockView()}else{$('pwErr').hidden=false;$('admPw').select()}$('admPw').value=''});
 $('aggBtn').addEventListener('click',()=>{apps=parsePaste($('paste').value);renderAdmin()});
 const allRows=()=>apps.flatMap(a=>rowsOf(a,a.items,a.submittedAt));
 $('admCsv').addEventListener('click',()=>saveFile('2027_교육신청_집계.csv',csv(allRows())));
