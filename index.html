@@ -243,8 +243,7 @@ h3{font-size:19px;margin:0 0 8px}
     <button class="btn ghost" id="csvBtn">CSV로 저장</button>
   </div>
   <div class="status" id="subStatus" role="status"></div>
-  <p class="muted" style="font-size:13px">‘선택 완료 · 확인하기’를 누르면 고른 과정과 수강 월을 한 번 더 보여 드립니다. 확인 후 ‘신청 확정’을 누르면 인재개발팀으로 접수됩니다(로그인 불필요). 다시 제출하면 마지막 제출이 반영됩니다. 제출이 안 되면 ‘설문 창에서 제출’ 또는 ‘내용 복사’ 후 메일로 보내 주세요.</p><p id="altLink" hidden></p>
-<iframe name="gfSink" id="gfSink" hidden title="제출 처리"></iframe>
+  <p class="muted" style="font-size:13px">‘선택 완료 · 확인하기’를 누르면 고른 과정과 수강 월을 한 번 더 보여 드립니다. 확인 후 ‘신청 확정’을 누르면 인재개발팀 신청 명단에 바로 저장됩니다(로그인 불필요). 다시 확정하면 같은 이름·사번의 마지막 신청만 남습니다. 저장이 안 되면 ‘내용 복사’ 후 메일로 보내 주세요.</p>
 </section>
 
 <!-- ===== 신청 현황 (관리자) ===== -->
@@ -268,9 +267,8 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
   </div>
   <div id="admBody" hidden>
   <h2 id="admTitle">신청 집계 (담당자용)</h2>
-  <p class="lead">구글 설문 응답 시트에서 전체 표(머리글 포함)를 복사해 아래에 붙여 넣으면 과정별·월별·인원별로 집계합니다. 같은 이름이 여러 번 제출했으면 마지막 제출만 셉니다.</p>
-  <textarea id="paste" rows="7" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:15px" placeholder="구글 시트에서 Ctrl+A → Ctrl+C 후 여기에 Ctrl+V"></textarea>
-  <div class="subbar" style="margin:10px 0 22px"><button class="btn" id="aggBtn">집계하기</button><button class="btn ghost" id="admCsv">집계 결과 CSV 저장</button><button class="btn ghost" id="admCopy">결과 복사</button></div>
+  <p class="lead">신청 내용은 담당자 구글 드라이브의 시트에 바로 저장됩니다. ‘최신 신청 불러오기’를 누르면 과정별·월별·인원별로 집계합니다. 한 사람이 여러 번 확정했으면 마지막 신청만 남습니다.</p>
+  <div class="subbar" style="margin:10px 0 22px"><button class="btn" id="aggBtn">최신 신청 불러오기</button><a class="btn ghost" id="sheetLink" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">구글 시트 열기 ↗</a><button class="btn ghost" id="admCsv">집계 결과 CSV 저장</button><button class="btn ghost" id="admCopy">결과 복사</button></div>
   <div class="tot" id="admTot"></div>
   <div class="adm-grid">
     <div><h3>과정별 신청 인원</h3><div class="scroll"><table class="t stack" id="byCourse"></table></div></div>
@@ -316,9 +314,10 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 <script>
 {
 /* ===== 담당자 설정 =====
-   FORM_URL: 구글 설문의 '미리 채워진 링크'를 그대로 붙여넣기
-   (이름=NAME, 사번=EMP, 소속팀=TEAM, 직급=RANK, 신청내용=DATA 로 채워서 만든 링크) */
-const FORM_URL='';
+   SCRIPT_URL: 구글 시트 Apps Script '웹 앱' 배포 URL (…/exec 로 끝나는 주소)
+   SHEET_URL : 결과가 쌓이는 구글 시트 주소(담당자 화면의 바로가기용) */
+const SCRIPT_URL='';
+const SHEET_URL='https://docs.google.com/spreadsheets/d/1NQvRHqVCjrdCUEi8fctcowG7ezFI2n9-xPx3Qvi_6L8/edit';
 const NOTICE='';
 const ADMIN_PW='0000';   // 집계(담당자) 화면 비밀번호
 /* ====================== */
@@ -464,10 +463,6 @@ function saveFile(name,data){try{const u=URL.createObjectURL(new Blob([data],{ty
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했습니다. 엑셀이나 메일에 붙여 넣으세요')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('복사했습니다')}catch(_){toast('복사가 막혔습니다')}ta.remove()}}
 $('copyBtn').addEventListener('click',()=>copy(txt(rowsOf(prof,cart))));
 $('csvBtn').addEventListener('click',()=>saveFile(`2027_교육신청_${prof.name||'이름'}.csv`,csv(rowsOf(prof,cart))));
-const FORM=(()=>{try{if(!FORM_URL)return null;const u=new URL(FORM_URL);const map={};for(const [k,v] of u.searchParams)if(k.startsWith('entry.'))map[v.trim().toUpperCase()]=k;return {post:u.origin+u.pathname.replace(/\/viewform.*$/,'/formResponse'),view:u.origin+u.pathname,map}}catch(e){return null}})();
-const clean=v=>String(v??'').replace(/[|\n\r#]/g,' ').trim();
-const dataText=()=>cart.filter(x=>getO(x)).map((x,i)=>{const o=getO(x);const ex=[x.memo?'메모:'+clean(x.memo):'',x.cu?'비용:'+(o.f??'미정'):'',x.cu&&o.d!=null?'일수:'+o.d:''].filter(Boolean);return `${i+1}) [${clean(pnm(o))}] ${clean(o.n)} | ${x.month==='미정'?'미정':x.month+'월'} | ${x.why}${ex.length?' | '+ex.join(' | '):''} #${x.id}`}).join('\n');
-const fields=()=>({NAME:prof.name,EMP:prof.emp,TEAM:prof.team,RANK:prof.rank,DATA:dataText()});
 $('submitBtn').addEventListener('click',()=>{
  const st=$('subStatus');st.className='status';
  if(!prof.name){st.className='status err';st.textContent='이름을 입력해 주세요.';$('pName').focus();return}
@@ -482,38 +477,28 @@ $('submitBtn').addEventListener('click',()=>{
 $('ovOk').addEventListener('change',()=>$('ovGo').disabled=!$('ovOk').checked);
 $('ovBack').addEventListener('click',()=>{$('ov').hidden=true;$('submitBtn').focus()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)$('ov').hidden=true});
-$('ovGo').addEventListener('click',()=>{
+const payload=()=>({name:prof.name,emp:prof.emp,team:prof.team,rank:prof.rank,items:cart.filter(x=>getO(x)).map(x=>{const o=getO(x);return {inst:pnm(o),n:o.n,month:x.month==='미정'?'미정':x.month+'월',sched:x.month!=='미정'?(o.m?.[x.month]||''):'',d:o.d??'',f:o.f??'',why:x.why,memo:x.memo||'',custom:!!x.cu}})});
+$('ovGo').addEventListener('click',async()=>{
  $('ov').hidden=true;const st=$('subStatus');st.className='status';
- if(!FORM){st.className='status err';st.textContent='제출 주소가 아직 설정되지 않았습니다. ‘내용 복사’ 후 담당자에게 메일로 보내 주세요.';return}
- const f=document.createElement('form');f.method='POST';f.action=FORM.post;f.target='gfSink';f.hidden=true;
- const v=fields();for(const k in FORM.map){if(!(k in v))continue;const i=document.createElement('input');i.type='hidden';i.name=FORM.map[k];i.value=v[k]||'';f.appendChild(i)}
- document.body.appendChild(f);f.submit();f.remove();
- st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정, 예상 교육비 ${costSum(cart).c}만원). 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다. ※ 계획 수립용 신청이며, 실제 수강 시 별도 수강신청과 복명서 작성이 필요합니다.`;
+ if(!SCRIPT_URL){st.className='status err';st.textContent='저장 주소가 아직 설정되지 않았습니다. ‘내용 복사’ 후 담당자에게 메일로 보내 주세요.';return}
+ const body=JSON.stringify(payload());$('submitBtn').disabled=true;st.textContent='저장 중…';
+ let ok=null,msg='';
+ try{const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});const j=await r.json();ok=!!j.ok;msg=j.error||''}
+ catch(e){try{await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok='sent'}catch(_){ok=false;msg='네트워크 오류'}}
+ $('submitBtn').disabled=false;
+ if(ok===false){st.className='status err';st.textContent=`저장하지 못했습니다(${msg||'오류'}). 잠시 후 다시 확정하거나 ‘내용 복사’ 후 메일로 보내 주세요.`;return}
+ st.className='status ok';st.textContent=`신청을 확정했습니다 (${new Date().toLocaleString('ko-KR')}, ${cart.length}개 과정, 예상 교육비 ${costSum(cart).c}만원).${ok==='sent'?' 전송은 됐지만 저장 확인 응답을 받지 못했습니다. 걱정되면 담당자에게 확인해 주세요.':''} 내용을 바꾸려면 고친 뒤 다시 확정하면 마지막 신청이 반영됩니다. ※ 계획 수립용 신청이며, 실제 수강 시 별도 수강신청과 복명서 작성이 필요합니다.`;
  try{localStorage.setItem('edu27sent',new Date().toISOString())}catch(e){}
- const q=new URLSearchParams();for(const k in FORM.map)if(k in v)q.set(FORM.map[k],v[k]||'');const url=FORM.view+'?usp=pp_url&'+q.toString();
- const al=$('altLink');al.hidden=false;al.innerHTML='';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='접수가 안 된 것 같으면: 설문 창에서 제출하기 ↗';al.appendChild(a);
 });
+
 
 
 /* ---------- admin (paste aggregator) ---------- */
 let apps=[];
-function parsePaste(t){
- const lines=t.replace(/\r/g,'').split('\n');const rows=[];let cur=[],q=false,cell='';
- // TSV with quoted multiline cells (Google Sheets copy)
- for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){cell+='"';i++}else q=false}else cell+=c}else if(c=='"'&&cell==='')q=true;else if(c=='\t'){cur.push(cell);cell=''}else if(c=='\n'){cur.push(cell);rows.push(cur);cur=[];cell=''}else if(c!='\r')cell+=c}
- if(cell||cur.length){cur.push(cell);rows.push(cur)}
- if(!rows.length)return[];const h=rows[0].map(x=>x.trim());const col=k=>h.findIndex(x=>x.includes(k));
- const ci={ts:col('타임스탬프')>=0?col('타임스탬프'):col('Timestamp'),name:col('이름'),emp:col('사번'),team:col('소속'),rank:col('직급'),data:col('신청')};
- if(ci.name<0||ci.data<0){toast('머리글에 ‘이름’과 ‘신청내용’ 열이 있어야 합니다');return[]}
- const by={};rows.slice(1).forEach(r=>{const name=(r[ci.name]||'').trim();if(!name)return;
-  const items=(r[ci.data]||'').split('\n').map(l=>{const m=l.match(/#([A-Z]+-\d+)\s*$/);if(!m)return null;const body=l.replace(/#\S+\s*$/,'').replace(/^\d+\)\s*/,'');const parts=body.split('|').map(x=>x.trim());
-   const im=parts[0].match(/^\[([^\]]*)\]\s*(.*)$/);const inst=im?im[1]:'',nm=im?im[2]:parts[0];const o=byId[m[1]];const mm=parts[1]||'미정';const month=mm==='미정'?'미정':parseInt(mm);
-   const kv={memo:''};parts.slice(3).forEach(p=>{const k=p.match(/^(메모|비용|일수):(.*)$/);if(!k){kv.memo=p;return}kv[{메모:'memo',비용:'f',일수:'d'}[k[1]]]=k[2].trim()});
-   const nf=v=>{const x=parseFloat(v);return isNaN(x)?null:x};
-   return {id:m[1],p:o?.p||'ETC',inst:o?'':inst,c:o?.c||'직접 입력',n:o?.n||nm,month,sched:o&&month!=='미정'?(o.m[month]||''):'',d:o?o.d??null:nf(kv.d),f:o?o.f??null:nf(kv.f),why:parts[2]||'',memo:kv.memo||'',cu:o?null:{inst,n:nm,p:'ETC',c:'직접 입력',m:{},d:nf(kv.d),f:nf(kv.f)}}}).filter(Boolean);
-  by[name]={name,emp:r[ci.emp]||'',team:r[ci.team]||'',rank:r[ci.rank]||'',items,submittedAt:r[ci.ts]||''}});
- return Object.values(by);
-}
+let admKey='';
+function fromRows(rows){const by={};rows.forEach(r=>{const k=r[15]||(r[1]+'|'+r[2]);const a=by[k]??={name:r[1],emp:String(r[2]||'').replace(/^'/,''),team:r[3],rank:r[4],submittedAt:r[0],items:[]};
+ const nf=v=>{const x=parseFloat(String(v).replace(/,/g,''));return isNaN(x)?null:x};const mm=String(r[8]||'미정');const cu=r[14]==='Y';
+ a.items.push({inst:r[6],p:cu?'ETC':'',c:cu?'직접 입력':'',n:r[7],month:mm==='미정'?'미정':parseInt(mm),sched:r[9],d:nf(r[10]),f:nf(r[11]),why:r[12],memo:r[13]})});return Object.values(by)}
 function renderAdmin(){
  const all=apps.flatMap(a=>a.items.map(x=>({...x,who:a.name})));
  const cost=all.reduce((s,x)=>s+(x.f||0),0),days=all.reduce((s,x)=>s+(x.d||0),0);
@@ -526,10 +511,15 @@ function renderAdmin(){
  $('byMonth').innerHTML=[...Array.from({length:12},(_,i)=>[i+1+'월',mc[i+1]]),['미정',mc[13]]].map(([l,n])=>`<div class="mrow"><span>${l}</span><span class="mbar"><i style="width:${n/mx*100}%;background:var(--acc)"></i></span><b style="text-align:right">${n}</b></div>`).join('');
  $('byPerson').innerHTML=`<thead><tr><th>이름</th><th>팀·직급</th><th>과정</th><th>교육비(만원)</th><th>제출</th></tr></thead><tbody>${apps.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.team)} ${esc(a.rank)}</td><td class="n">${a.items.length}</td><td class="n">${Math.round(a.items.reduce((s,x)=>s+(x.f||0),0)*10)/10}</td><td>${esc(a.submittedAt)}</td></tr>`).join('')}</tbody>`;
 }
-let unlocked=false;try{unlocked=sessionStorage.getItem('edu27adm')==='1'}catch(e){}
+let unlocked=false;try{unlocked=sessionStorage.getItem('edu27adm')==='1';if(unlocked)admKey=ADMIN_PW}catch(e){}
 const lockView=()=>{$('admLock').hidden=unlocked;$('admBody').hidden=!unlocked};lockView();
-$('pwForm').addEventListener('submit',e=>{e.preventDefault();if($('admPw').value===ADMIN_PW){unlocked=true;try{sessionStorage.setItem('edu27adm','1')}catch(_){};$('pwErr').hidden=true;lockView()}else{$('pwErr').hidden=false;$('admPw').select()}$('admPw').value=''});
-$('aggBtn').addEventListener('click',()=>{apps=parsePaste($('paste').value);renderAdmin()});
+$('pwForm').addEventListener('submit',e=>{e.preventDefault();if($('admPw').value===ADMIN_PW){admKey=$('admPw').value;unlocked=true;try{sessionStorage.setItem('edu27adm','1')}catch(_){};$('pwErr').hidden=true;lockView()}else{$('pwErr').hidden=false;$('admPw').select()}$('admPw').value=''});
+$('sheetLink').href=SHEET_URL;
+$('aggBtn').addEventListener('click',async()=>{if(!SCRIPT_URL){toast('저장 주소(SCRIPT_URL)가 아직 설정되지 않았습니다');return}
+ $('aggBtn').disabled=true;$('admTitle').textContent='불러오는 중…';
+ try{const r=await fetch(SCRIPT_URL+'?key='+encodeURIComponent(admKey));const j=await r.json();if(!j.ok)throw new Error(j.error||'');apps=fromRows(j.rows||[]);renderAdmin()}
+ catch(e){$('admTitle').textContent='불러오지 못했습니다';toast('불러오지 못했습니다. 구글 시트에서 직접 확인해 주세요')}
+ $('aggBtn').disabled=false});
 const allRows=()=>apps.flatMap(a=>rowsOf(a,a.items,a.submittedAt));
 $('admCsv').addEventListener('click',()=>saveFile('2027_교육신청_집계.csv',csv(allRows())));
 $('admCopy').addEventListener('click',()=>copy(txt(allRows())));
